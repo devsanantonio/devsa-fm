@@ -292,7 +292,7 @@ function xmasMenu(mx, my, mw, mh) {
 // kinds: cmd (typed out), out (grey), edit/run/build (updated in place), fail (red), ok (green)
 const STORY = [
   [.010, "cmd", "$ git checkout -b starter-311-this-week"],
-  [.035, "out", "Switched to branch 'starter-311-this-week'"],
+  [.035, "out", "→ on branch starter-311-this-week"],
   [.060, "cmd", "$ vim starters/311-this-week/index.js"],
   [.078, "edit", p => `  editing index.js   +${Math.round(1 + p * 47)} −${Math.round(p * 6)}`, .300],
   [.310, "cmd", "$ pnpm test"],
@@ -323,13 +323,13 @@ const XSTORY = [
   [.090, "edit", p => `  GET devsa.community/api/events  +${Math.round(1 + p * 40)}`, .270],
   [.280, "cmd", "$ pnpm test"],
   [.300, "run", p => `  running 5 tests ${".".repeat(1 + Math.floor(p * 9) % 3)}`, .330],
-  [.330, "fail", "✗ 1 failed · event times came back in UTC"],
+  [.330, "fail", "✗ 1 failed · times came back in UTC"],
   [.360, "cmd", "$ vim src/tools/list_events.ts"],
   [.375, "edit", p => `  timeZone: "America/Chicago"   +${Math.round(1 + p * 2)}`, .430],
   [.440, "cmd", "$ pnpm test"],
   [.455, "run", p => `  running 5 tests ${".".repeat(1 + Math.floor(p * 9) % 3)}`, .480],
   [.480, "ok", "✓ 5 passed"],
-  [.505, "cmd", "$ fx ask \"what's on in San Antonio this week?\""],
+  [.505, "cmd", "$ fx ask \"what's on in SA this week?\""],
   [.545, "run", p => `  → calling devsa.list_events ${".".repeat(1 + Math.floor(p * 9) % 3)}`, .590],
   [.590, "ok", "✓ found this week's meetups"],
   [.620, "cmd", "$ git commit -m \"DEVSA MCP server\""],
@@ -339,7 +339,7 @@ const XSTORY = [
   [.760, "ok", "✓ review: approved"],
   [.790, "cmd", "$ gh pr merge --squash"],
   [.815, "build", p => `  publishing devsa-mcp [${"█".repeat(Math.round(p * 8)).padEnd(8, "░")}]`, .955],
-  [.960, "ok", "✓ shipped · the calendar, for every agent"],
+  [.960, "ok", "✓ shipped · the calendar, for agents"],
 ]
 const COLOUR = { cmd: "rgba(235,235,235,.95)", out: "rgba(170,180,195,.9)", edit: "#7fd6cf", run: "rgba(170,180,195,.9)", build: "#ffcf6a", fail: "#ff6b6b", ok: "#5be3a0" }
 function storyAt(t) {
@@ -433,7 +433,15 @@ function table(t) {
     ;[PINK, ORANGE, TEAL].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx + 16 + i * 14, by + 14, 4, 0, TAU); ctx.fill() })
     ctx.font = '700 14px "Geist Mono"'; ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(XMAS ? "~/devsa-mcp" : "~/localhost", bx + bw - 14, by + 14)
     ctx.font = '700 16px "Geist Mono"'; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"
-    st.lines.forEach(([txt, col], i) => { ctx.fillStyle = col; ctx.fillText(txt, bx + 16, by + 50 + i * 25) })
+    // A line wider than the box is drawn smaller to fit rather than running past its edge (Dec 2026: four
+    // lines did, "fx ask \"what's on in San Antonio this week?\"" by a word). Room is kept for the cursor.
+    const room = bw - 32 - 14
+    st.lines.forEach(([txt, col], i) => {
+      const w = ctx.measureText(txt).width
+      if (w > room) ctx.font = `700 ${Math.floor(16 * room / w * 10) / 10}px "Geist Mono"`
+      ctx.fillStyle = col; ctx.fillText(txt, bx + 16, by + 50 + i * 25)
+      ctx.font = '700 16px "Geist Mono"'
+    })
     if (st.phase !== "shipped" && Math.floor(t * 2) % 2 === 0) {                                      // the cursor
       const [last] = st.lines[st.lines.length - 1], i = st.lines.length - 1
       ctx.fillStyle = "rgba(235,235,235,.9)"; ctx.fillRect(bx + 18 + ctx.measureText(last).width, by + 36 + i * 25, 9, 17)
